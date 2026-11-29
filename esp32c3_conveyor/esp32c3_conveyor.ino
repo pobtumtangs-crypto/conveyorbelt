@@ -25,7 +25,7 @@
  *     RAMP:<0-5000>      - Set acceleration ramp time in ms (0 = instant)
  *     TIMER:<ms>         - Run for <ms> milliseconds then auto-stop (0 = cancel)
  *     BRAKE:<0|1>        - Enable/disable active H-bridge braking on stop
- *     MINPWM:<0-150>     - Minimum PWM duty (0-255) to overcome motor stall
+ *     MINPWM:<0-180>     - Minimum PWM duty (0-255) to overcome motor stall (max safe 180)
  *     PINS:<mode>,<in1>,<in2>,<ena>,<sensor> - Reconfigure GPIO pins dynamically
  *     STATUS             - Request immediate telemetry JSON packet
  *     PING               - Connection check (replies PONG)
@@ -307,6 +307,7 @@ void processCommand(String line) {
   if (upper == "RESET") {
     isEStopped = false;
     isRunning = false;
+    timerActive = false;   // also cancel any pending timed run, or it auto-stops the next START
     currentSpeedPct = 0.0f;
     applyMotorOutput();
     sendAck("RESET", "E-Stop cleared");
