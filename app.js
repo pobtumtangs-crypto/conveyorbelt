@@ -247,6 +247,8 @@ function parseTelemetry(line) {
       state.direction = data.dir === 'REV' ? 'REV' : 'FWD';
       state.actualSpeed = Number(data.actual) || 0;
       state.pwmDuty = Number(data.pwm) || 0;
+      // Keep the slider in sync with the board's target speed (reconnect, multi-session edits)
+      if (data.target !== undefined) state.targetSpeed = Math.max(0, Math.min(100, Math.round(Number(data.target))));
       updateUI();
     }
   } catch (_) {}
@@ -382,6 +384,17 @@ function updateUI() {
     const badge = document.getElementById('timerStatusBadge');
     badge.textContent = 'Running';
     badge.classList.add('active');
+  }
+
+  // Belt speed UI — kept in sync when telemetry changes the target (reconnect, multi-session)
+  const slider = document.getElementById('speedSlider');
+  if (Number(slider.value) !== state.targetSpeed) {
+    slider.value = state.targetSpeed;
+    slider.style.background = `linear-gradient(90deg, var(--primary) ${state.targetSpeed}%, var(--border) ${state.targetSpeed}%)`;
+    document.getElementById('targetSpeedNum').textContent = state.targetSpeed;
+    document.querySelectorAll('.preset-btn').forEach(btn => {
+      btn.classList.toggle('active', Number(btn.dataset.speed) === state.targetSpeed);
+    });
   }
 }
 
@@ -581,6 +594,12 @@ document.getElementById('copyInoBtn').addEventListener('click', async () => {
 
 // Keyboard shortcuts
 window.addEventListener('keydown', e => {
+  // When the Hardware Setup modal is open, Escape closes it — never fire belt controls
+  const setupModal = document.getElementById('setupModal');
+  if (setupModal && !setupModal.classList.contains('hidden')) {
+    if (e.code === 'Escape') setupModal.classList.add('hidden');
+    return;
+  }
   if (['INPUT', 'SELECT'].includes(document.activeElement.tagName)) return;
   if (e.code === 'Space') {
     e.preventDefault();
